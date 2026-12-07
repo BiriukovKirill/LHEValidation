@@ -3,7 +3,7 @@
 # =============================================================================
 
 # Directory holding all parquet samples (can be overridden with --input-dir)
-input_dir: lhe_files/parquet_scale_variations
+input_dir: files/test_parquet
 # Where the plots are written (can be overridden with --output-dir)
 output_dir: validation_plots_unstacked_new_no_scale
 
