@@ -16,7 +16,7 @@ The workflow has two steps:
 Python 3.9+ and:
 
 ```bash
-pip install "numpy>=2" pandas pyarrow awkward vector pylhe matplotlib mplhep pyyaml
+python3 -m pip install "numpy>=2" pandas pyarrow awkward vector pylhe matplotlib mplhep pyyaml
 ```
 
 ## 1. Convert LHE files to parquet
@@ -32,7 +32,7 @@ Edit `process_files.py`:
 Then run:
 
 ```bash
-python process_files.py
+python3 process_files.py
 ```
 
 Each sample directory is processed in parallel and written to
@@ -56,7 +56,7 @@ three leptons.
 Copy and edit a config (see `config_unstacked.yaml`, every option is commented), then:
 
 ```bash
-python make_plots.py -c config_unstacked.yaml
+python3 make_plots.py -c config_unstacked.yaml
 ```
 
 Note: `-c` is needed unless your config is called `config.yaml`.
