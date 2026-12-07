@@ -1,0 +1,188 @@
+# =============================================================================
+#  Configuration for make_plots.py  (the ONLY file you need to edit)
+# =============================================================================
+
+# Directory holding all parquet samples (can be overridden with --input-dir)
+input_dir: lhe_files/parquet_scale_variations
+# Where the plots are written (can be overridden with --output-dir)
+output_dir: validation_plots_unstacked_new_no_scale
+
+# Column holding the nominal event weight. Every histogram is filled with it.
+weight_column: wt_nom
+
+# -----------------------------------------------------------------------------
+# Samples. Keys are sample names.
+#   file / files : parquet file name(s) relative to input_dir (default <name>.parquet)
+#   label        : legend label (new samples only; all reference samples are
+#                  merged and labelled "Reference")
+#   color        : stack colour (new samples only; give it for all or none)
+#   scale        : optional multiplicative factor on the weights (e.g. 1/Nevents)
+#   cuts         : sample-specific cuts (pandas query strings, ANDed)
+# The order of the "new" samples is the stacking order (first = bottom).
+# With stitching ON the new samples are drawn as a filled stack; with stitching
+# OFF (disabled, or fewer than 2 new samples) each one is drawn as its own
+# step histogram in its colour, without stacking.
+# Single-sample mode: leave "reference:" empty and define only one sample
+# under "new:" (its "label" is shown in the legend). No ratio pad is drawn
+# and stitching is switched off automatically. With several new samples and
+# no reference, the stack is drawn without a ratio pad and stitching runs
+# as configured.
+# -----------------------------------------------------------------------------
+samples:
+  reference:
+    inclusive:
+      file: inclusive.parquet
+      cuts: []
+    # ref_part2:
+    #   file: ref_part2.parquet
+
+  new:
+    mlll200:
+      file: mlll_200.parquet
+      label: "$M(3l) > 200$ GeV"
+      cuts: []
+    mlll400:
+      file: mlll_400.parquet
+      label: "$M(3l) > 400$ GeV"
+      cuts: []
+    mlll600:
+      file: mlll_600.parquet
+      label: "$M(3l) > 600$ GeV"
+      cuts: []
+    mlll800:
+      file: mlll_800.parquet
+      label: "$M(3l) > 800$ GeV"
+      cuts: []
+
+# -----------------------------------------------------------------------------
+# Cuts: pandas DataFrame.query strings, ANDed. Baseline cuts apply to ALL
+# samples; sample-specific cuts live under samples.<group>.<name>.cuts.
+# Examples: "l1_pT > 25", "abs(l1_eta) < 2.5", "njets >= 2 and l1l2_m > 100"
+# -----------------------------------------------------------------------------
+baseline_cuts:
+  - "abs(l1_eta) < 2.5"
+  - "abs(l2_eta) < 2.5"
+  - "abs(l3_eta) < 2.5"
+  - "abs(l1_pdgid) != 15"
+  - "abs(l2_pdgid) != 15"
+  - "abs(l3_pdgid) != 15"
+  - "l1l2_m > 50 and l1l3_m > 50 and l2l3_m > 50"
+
+# -----------------------------------------------------------------------------
+# Stitching of the NEW samples (applied before the cuts above).
+#   variable : column used for stitching
+#   ranges   : per sample [min, max) on that variable (null = unbounded).
+#              Events outside a sample's range are dropped. Ranges may overlap.
+#   method   : how overlapping samples are combined in each sub-region
+#              neff (default, (sum w)^2/sum w^2) | nevents | equal
+# Each sample must already be normalised to its own cross section.
+# -----------------------------------------------------------------------------
+stitching:
+  enabled: false
+  variable: mlll
+  method: neff
+  save_summary: true          # writes <output_dir>/stitching_summary.csv
+  ranges:
+    inclusive: {min: null, max: null}
+    mlll200:   {min: 220,  max: null}
+    mlll400: {min: 420,  max: null}
+    mlll600:   {min: 620,  max: null}
+    mlll800: {min: 820,  max: null}
+
+# -----------------------------------------------------------------------------
+# Scale variations: columns holding the VARIED WEIGHTS (not ratios).
+# When enabled (or with --scale-var) the envelope is computed per bin and the
+# error bars show stat (+) scale, summed in quadrature.
+# -----------------------------------------------------------------------------
+scale_variations:
+  enabled: false
+  apply_to: [reference, new]
+  columns:
+    - wt_mur_2_muf_1
+    - wt_mur_1_muf_2
+    - wt_mur_0p5_muf_1
+    - wt_mur_1_muf_0p5
+    - wt_mur_2_muf_2
+    - wt_mur_0p5_muf_0p5
+
+# -----------------------------------------------------------------------------
+# Variables to plot (can be overridden with --variables). If empty, all
+# variables with defined edges are plotted.
+# -----------------------------------------------------------------------------
+variables_to_plot:
+  - mlll
+  - l1_pT
+  - l2_pT
+  - l3_pT
+  - l1_eta
+  - l2_eta
+  - l3_eta
+  - l1_phi
+  - l2_phi
+  - l3_phi
+  - l1l2_m
+  - l1l3_m
+  - l2l3_m
+
+# x-axis labels per variable (LaTeX allowed)
+xlabels:
+  mlll:     "$M(3l)$ [GeV]"
+  l1_pT:  "Leading lepton $p_T$ [GeV]"
+  l2_pT:  "Second leading lepton $p_T$ [GeV]"
+  l3_pT:  "Third leading lepton $p_T$ [GeV]"
+  l1_eta: "Leading lepton $\\eta$"
+  l2_eta: "Second leading lepton $\\eta$"
+  l3_eta: "Third leading lepton $\\eta$"
+  l1_phi: "Leading lepton $\\phi$"
+  l2_phi: "Second leading lepton $\\phi$"
+  l3_phi: "Third leading lepton $\\phi$"
+  l1l2_m: "$M(l_1 l_2)$ [GeV]"
+  l1l3_m: "$M(l_1 l_3)$ [GeV]"
+  l2l3_m: "$M(l_2 l_3)$ [GeV]"
+
+# Bin edges per variable, converted to numpy arrays. Formats:
+#   explicit list        : [0, 50, 100, 200]
+#   {linspace: [a, b, n]}: np.linspace(a, b, n)
+#   {logspace: [a, b, n]}: np.logspace(a, b, n)    (exponents)
+#   {geomspace:[a, b, n]}: np.geomspace(a, b, n)
+#   {arange:   [a, b, s]}: np.arange(a, b, s) (+ b)
+edges:
+  mlll:   [100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 220, 240, 260, 280, 300, 325, 350, 375, 400, 425, 450, 475, 500, 550, 600, 650, 700, 800, 900, 1000, 1200]
+  l1_pT:  {linspace: [0, 300, 31]}
+  l2_pT:  {linspace: [0, 300, 31]}
+  l3_pT:  {linspace: [0, 300, 31]}
+  l1_eta: {linspace: [-2.5, 2.5, 31]}
+  l2_eta: {linspace: [-2.5, 2.5, 31]}
+  l3_eta: {linspace: [-2.5, 2.5, 31]}
+  l1_phi: {linspace: [-3.14, 3.14, 31]}
+  l2_phi: {linspace: [-3.14, 3.14, 31]}
+  l3_phi: {linspace: [-3.14, 3.14, 31]}
+  l1l2_m: {linspace: [0, 200, 31]}
+  l1l3_m: {linspace: [0, 200, 31]}
+  l2l3_m: {linspace: [0, 200, 31]}
+
+# -----------------------------------------------------------------------------
+# Plot style
+# -----------------------------------------------------------------------------
+plot:
+  cms_extra_text: ""          # appended after "CMS Simulation", e.g. "Preliminary"
+  rlabel: ""                  # right-hand label, e.g. "13.6 TeV" (empty = none)
+  ylabel: "Events / bin"
+  reference_label: "Reference"
+  ratio_ylabel: "Ref. / New"  # ratio pad: reference points / stack, stack unc. as belt
+  ratio_ylabel_unstacked: "New / Ref."  # stitching off: each new sample / reference
+  band_alpha: 0.25            # opacity of the per-sample bands (stitching off)
+  step_linewidth: 2           # line width of the step histograms (stitching off)
+  ratio_ylim: [0.5, 1.5]
+  normalize: width            # none | unity | width | unity_width
+  flow: false                  # under/overflow into first/last bin
+  # logy: ["mlll", "l1_pT", "l1_eta", "l1_phi", "l2_pT", "l2_eta", "l2_phi", "l3_pT", "l3_eta", "l3_phi"]                    # variables drawn with log y
+  logy: ["mlll"]                    # variables drawn with log y
+  logx: []
+  legend_loc: "upper right"
+  legend_ncol: 1
+  legend_fontsize: 18
+  figsize: [10, 10]
+  formats: [png]
+  prefix: ""                  # file name prefix
+  dpi: 150
